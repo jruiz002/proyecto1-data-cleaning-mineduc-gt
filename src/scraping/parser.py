@@ -44,13 +44,15 @@ def parse_results_table(html: str) -> Optional[pd.DataFrame]:
     # Intentar encontrar el GridView específico primero
     table = report_div.find("table", id=lambda x: x and "grwHistorial" in x)
     if table is None:
-        # Fallback: la primera tabla con múltiples filas de datos
+        # Fallback: buscar la tabla interna correcta (evitando tablas contenedoras)
         tables = report_div.find_all("table")
         for t in tables:
-            rows = t.find_all("tr")
-            if len(rows) > 2:  # encabezado + al menos 2 filas de datos
-                table = t
-                break
+            first_row = t.find("tr")
+            if first_row and "CODIGO" in first_row.get_text().upper() and "ESTABLECIMIENTO" in first_row.get_text().upper():
+                # Asegurar que es la tabla interna (no tiene otras tablas dentro)
+                if not t.find("table"):
+                    table = t
+                    break
 
     if table is None:
         logger.debug("No se encontró tabla de resultados.")
@@ -61,18 +63,44 @@ def parse_results_table(html: str) -> Optional[pd.DataFrame]:
 
 def _table_to_dataframe(table: Tag) -> Optional[pd.DataFrame]:
     """Convierte una tabla HTML BeautifulSoup en DataFrame."""
-    rows = table.find_all("tr")
+    # Evitar filas de tablas anidadas
+    rows = []
+    for child in table.children:
+        if child.name == "tr":
+            rows.append(child)
+        elif child.name in ("tbody", "thead", "tfoot"):
+            rows.extend(child.find_all("tr", recursive=False))
+    
     if len(rows) < 2:
-        return None
+        rows = table.find_all("tr")
+        if len(rows) < 2:
+            return None
 
-    # Primera fila: encabezados
-    header_cells = rows[0].find_all(["th", "td"])
-    headers = [_clean_cell(c) for c in header_cells]
+    # Primera fila: encabezados (solo hijos directos para evitar tablas anidadas)
+    header_cells = rows[0].find_all(["th", "td"], recursive=False)
+    if not header_cells:
+        header_cells = rows[0].find_all(["th", "td"]) # Fallback
+    raw_headers = [_clean_cell(c) for c in header_cells]
+    
+    # Desduplicar encabezados para evitar pandas.errors.InvalidIndexError
+    headers = []
+    seen = {}
+    for h in raw_headers:
+        if not h:
+            h = "Columna_Vacia"
+        if h in seen:
+            seen[h] += 1
+            headers.append(f"{h}_{seen[h]}")
+        else:
+            seen[h] = 0
+            headers.append(h)
 
     # Filtrar filas de paginación (contienen links con números de página)
     data_rows = []
     for row in rows[1:]:
-        cells = row.find_all(["td", "th"])
+        cells = row.find_all(["td", "th"], recursive=False)
+        if not cells:
+            cells = row.find_all(["td", "th"]) # Fallback
         if not cells:
             continue
         # Detectar fila de paginación: todas las celdas son links numéricos o "..."
@@ -89,7 +117,8 @@ def _table_to_dataframe(table: Tag) -> Optional[pd.DataFrame]:
     max_cols = max(len(r) for r in data_rows)
     if len(headers) < max_cols:
         # Agregar nombres genéricos para columnas extra
-        headers += [f"col_{i}" for i in range(len(headers), max_cols)]
+        for i in range(len(headers), max_cols):
+            headers.append(f"col_extra_{i}")
 
     # Truncar filas que tengan más columnas que los encabezados
     data_rows = [r[:len(headers)] for r in data_rows]
