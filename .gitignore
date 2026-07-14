@@ -1,0 +1,100 @@
+# ─── Entorno virtual Python ────────────────────────────────────────────────────
+venv/
+.env
+.venv/
+env/
+ENV/
+
+# ─── Datos crudos y limpios ────────────────────────────────────────────────────
+# Los datos crudos NO se suben al repo (son reproducibles con el scraper)
+data/raw/
+data/clean/
+
+# Sí subir la carpeta vacía para mantener la estructura
+!data/raw/.gitkeep
+!data/clean/.gitkeep
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+logs/
+*.log
+
+# ─── Reportes generados automáticamente ───────────────────────────────────────
+# Se generan al correr el pipeline; no necesitan versionarse
+reports/diagnostico_inicial.md
+reports/plan_limpieza.md
+reports/registro_transformaciones.csv
+reports/registro_transformaciones.md
+reports/duplicados_exactos.csv
+reports/duplicados_parciales.csv
+reports/validacion.md
+reports/informe_calidad.md
+
+# Sí versionar el libro de códigos (resultado del trabajo intelectual)
+# codebook/codebook.md  ← NO ignorar
+
+# ─── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+*.pyo
+.Python
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+
+# ─── Jupyter Notebooks (checkpoints) ──────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ─── IDEs y Editores ──────────────────────────────────────────────────────────
+# VS Code
+.vscode/
+!.vscode/extensions.json   # sí compartir recomendaciones de extensiones
+
+# PyCharm
+.idea/
+*.iml
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim / Emacs
+*.swp
+*.swo
+*~
+\#*\#
+
+# ─── macOS ────────────────────────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.Spotlight-V100
+.Trashes
+
+# ─── Windows ──────────────────────────────────────────────────────────────────
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ─── Selenium / WebDriver ─────────────────────────────────────────────────────
+# webdriver-manager descarga drivers aquí
+.wdm/
+
+# ─── Tests ────────────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ─── Archivos temporales ──────────────────────────────────────────────────────
+*.tmp
+*.bak
+*.orig
